@@ -1,0 +1,64 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SWYNEX Application API (Simulated Recruitment Portal)",
+    "version": "1.0.0",
+    "description": "Curriculum V2 / Task 02 API providing create, list, detail, and status endpoints backed by synthetic practice-data.csv records."
+  },
+  "servers": [
+    { "url": "http://localhost:8081", "description": "Local Windows PowerShell API server" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "API health check and record count",
+        "responses": { "200": { "description": "Service healthy" } }
+      }
+    },
+    "/api/applications": {
+      "get": {
+        "summary": "List applications with optional query filters",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "open", "closed"] } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["requester", "agent", "owner"] } },
+          { "name": "reviewer_role", "in": "query", "schema": { "type": "string", "enum": ["recruiter", "viewer"] } }
+        ],
+        "responses": { "200": { "description": "Array of application records with count" } }
+      },
+      "post": {
+        "summary": "Create a new synthetic application record",
+        "responses": {
+          "201": { "description": "Application created" },
+          "400": { "description": "Missing field or constraint violation" },
+          "409": { "description": "Duplicate application_id" }
+        }
+      }
+    },
+    "/api/applications/{application_id}": {
+      "get": {
+        "summary": "Retrieve a single application by ID",
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Application record" },
+          "404": { "description": "Application not found" }
+        }
+      }
+    },
+    "/api/applications/{application_id}/status": {
+      "patch": {
+        "summary": "Update application status with RBAC and audit-reason validation",
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Status updated with audit entry" },
+          "400": { "description": "Invalid status, missing actor_role, or missing required audit reason" },
+          "403": { "description": "Actor lacks permission or transition prohibited" },
+          "404": { "description": "Application not found" }
+        }
+      }
+    }
+  }
+}

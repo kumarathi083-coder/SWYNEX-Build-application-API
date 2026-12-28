@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swynex.local/schemas/application-api.schema.json",
+  "title": "ApplicationAPIContract",
+  "description": "Request and response schemas for the SWYNEX Task 02 Application API (synthetic data only).",
+  "$defs": {
+    "ApplicationRecord": {
+      "type": "object",
+      "required": ["application_id", "role", "status", "submitted_date", "reviewer_role"],
+      "properties": {
+        "application_id": { "type": "string", "pattern": "^(APPLICATION|SYNTH)-[0-9]{4}$" },
+        "role": { "type": "string", "enum": ["requester", "agent", "owner"] },
+        "status": { "type": "string", "enum": ["pending", "open", "closed"] },
+        "submitted_date": { "type": "string", "minLength": 1 },
+        "reviewer_role": { "type": "string", "enum": ["recruiter", "viewer"] },
+        "submitted_date_is_iso": { "type": "boolean" },
+        "validation_warning": { "type": ["string", "null"] },
+        "status_history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StatusHistoryEntry" }
+        }
+      }
+    },
+    "CreateApplicationRequest": {
+      "type": "object",
+      "required": ["application_id", "role", "status", "submitted_date", "reviewer_role"],
+      "additionalProperties": false,
+      "properties": {
+        "application_id": { "type": "string", "pattern": "^(APPLICATION|SYNTH)-[0-9]{4}$" },
+        "role": { "type": "string", "enum": ["requester", "agent", "owner"] },
+        "status": { "type": "string", "enum": ["pending", "open", "closed"] },
+        "submitted_date": { "type": "string", "minLength": 1 },
+        "reviewer_role": { "type": "string", "enum": ["recruiter", "viewer"] }
+      }
+    },
+    "UpdateStatusRequest": {
+      "type": "object",
+      "required": ["status", "actor_role"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "string", "enum": ["pending", "open", "closed"] },
+        "actor_role": { "type": "string", "enum": ["requester", "agent", "owner", "recruiter", "viewer"] },
+        "reason": { "type": "string" }
+      }
+    },
+    "StatusHistoryEntry": {
+      "type": "object",
+      "required": ["from_status", "to_status", "actor_role", "timestamp_utc"],
+      "properties": {
+        "from_status": { "type": ["string", "null"] },
+        "to_status": { "type": "string", "enum": ["pending", "open", "closed"] },
+        "actor_role": { "type": "string" },
+        "reason": { "type": "string" },
+        "timestamp_utc": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
