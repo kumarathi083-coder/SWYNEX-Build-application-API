@@ -1,0 +1,77 @@
+{
+  "description": "Clearly labeled [SYNTHETIC] API request payloads for validating create/list/status endpoints.",
+  "create_valid": {
+    "label": "[SYNTHETIC] Normal valid POST /api/applications payload with ISO-8601 date",
+    "payload": {
+      "application_id": "SYNTH-0001",
+      "role": "requester",
+      "status": "pending",
+      "submitted_date": "2026-12-29T00:00:00Z",
+      "reviewer_role": "recruiter"
+    },
+    "expected_http_status": 201
+  },
+  "create_missing_field": {
+    "label": "[SYNTHETIC] Missing required submitted_date field",
+    "payload": {
+      "application_id": "SYNTH-0002",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "",
+      "reviewer_role": "recruiter"
+    },
+    "expected_http_status": 400
+  },
+  "create_constraint_violation": {
+    "label": "[SYNTHETIC] Invalid status enum ('archived') and invalid ID format ('bad-id')",
+    "payloads": [
+      {
+        "application_id": "SYNTH-0003",
+        "role": "owner",
+        "status": "archived",
+        "submitted_date": "2026-12-29T00:05:00Z",
+        "reviewer_role": "recruiter"
+      },
+      {
+        "application_id": "bad-id",
+        "role": "requester",
+        "status": "pending",
+        "submitted_date": "2026-12-29T00:06:00Z",
+        "reviewer_role": "recruiter"
+      }
+    ],
+    "expected_http_status": 400
+  },
+  "status_updates": [
+    {
+      "label": "[SYNTHETIC] Allowed status update: recruiter advances SYNTH-0001 pending -> open",
+      "application_id": "SYNTH-0001",
+      "payload": { "status": "open", "actor_role": "recruiter", "reason": "Passed initial screening" },
+      "expected_http_status": 200
+    },
+    {
+      "label": "[SYNTHETIC] Denied status update: viewer attempts open -> closed",
+      "application_id": "SYNTH-0001",
+      "payload": { "status": "closed", "actor_role": "viewer", "reason": "Unauthorized observer attempt" },
+      "expected_http_status": 403
+    },
+    {
+      "label": "[SYNTHETIC] Prohibited transition: closed -> pending on APPLICATION-0004",
+      "application_id": "APPLICATION-0004",
+      "payload": { "status": "pending", "actor_role": "owner", "reason": "Illegal re-triage attempt" },
+      "expected_http_status": 403
+    },
+    {
+      "label": "[SYNTHETIC] Missing audit reason: owner attempts closed -> open without reason on APPLICATION-0004",
+      "application_id": "APPLICATION-0004",
+      "payload": { "status": "open", "actor_role": "owner", "reason": "" },
+      "expected_http_status": 400
+    },
+    {
+      "label": "[SYNTHETIC] Allowed reopen: owner reopens closed -> open with audit reason on APPLICATION-0004",
+      "application_id": "APPLICATION-0004",
+      "payload": { "status": "open", "actor_role": "owner", "reason": "Candidate requested reconsideration" },
+      "expected_http_status": 200
+    }
+  ]
+}
