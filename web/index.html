@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recruitment Portal — Application API</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-soft: #f7f9fb;
+      --border: #e1e6ec;
+      --text: #1f2937;
+      --muted: #64748b;
+      --blue: #2f5d8a;
+      --blue-soft: rgba(47, 93, 138, 0.1);
+      --green: #2e7d63;
+      --amber: #b7791f;
+      --red: #b45353;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    body.dark {
+      --bg: #11161d;
+      --surface: #18202b;
+      --surface-soft: #202a38;
+      --border: #2c384a;
+      --text: #e5e9f0;
+      --muted: #98a2b3;
+      --blue: #6b93bd;
+      --blue-soft: rgba(107, 147, 189, 0.14);
+      --green: #4f9a80;
+      --amber: #cfa15a;
+      --red: #c97a7a;
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 256px; flex-shrink: 0;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+      overflow-y: auto; z-index: 40;
+    }
+    .brand {
+      height: 62px; padding: 0 18px; display: flex; align-items: center; gap: 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--blue);
+      color: #fff; font-weight: 800; font-size: 0.85rem; display: grid; place-items: center;
+    }
+    .brand-name { font-weight: 800; font-size: 0.96rem; }
+
+    .nav-section { padding: 14px 12px 4px; }
+    .nav-label {
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted); padding: 0 10px 7px;
+    }
+    .nav-item {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 9px 11px; margin-bottom: 3px; border-radius: 10px; border: none;
+      background: transparent; color: var(--muted); font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; text-align: left;
+    }
+    .nav-item:hover { background: var(--surface-soft); color: var(--text); }
+    .nav-item.active { background: var(--blue-soft); color: var(--blue); box-shadow: inset 3px 0 0 var(--blue); }
+    .nav-num {
+      width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; display: grid; place-items: center;
+      font-size: 0.72rem; font-weight: 700; background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .nav-item.active .nav-num { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* Main */
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      height: 62px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-title { margin: 0; font-size: 1.08rem; font-weight: 800; }
+    .top-btn {
+      height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .top-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-primary {
+      background: var(--blue); color: #fff; border: none; border-radius: 9px;
+      padding: 8px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .content { padding: 24px; max-width: 1180px; width: 100%; margin: 0 auto; }
+    .view-panel { display: none; gap: 18px; }
+    .view-panel.active { display: grid; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .card-title { margin: 0; font-size: 1.04rem; font-weight: 800; }
+    .project-sub { font-size: 0.9rem; color: var(--muted); font-weight: 600; margin: 6px 0 14px; }
+
+    .todo-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .todo-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 15px; border-radius: 11px; background: var(--surface-soft); border: 1px solid var(--border);
+      cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    }
+    .todo-item:hover { border-color: var(--blue); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); display: inline-block; margin-right: 10px; }
+
+    .deliv-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .deliv-item {
+      padding: 10px 14px; border-radius: 10px; background: var(--surface-soft);
+      border: 1px solid var(--border); font-size: 0.88rem; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text); font-size: 0.83rem;
+    }
+
+    pre {
+      margin: 10px 0 0; padding: 12px; border-radius: 10px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.76rem;
+      overflow-x: auto; max-height: 220px;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface-soft); color: var(--muted);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(46,125,99,0.35); background: rgba(46,125,99,0.1); }
+    .pill.warn { color: var(--amber); border-color: rgba(183,121,31,0.35); background: rgba(183,121,31,0.1); }
+    .pill.bad { color: var(--red); border-color: rgba(180,83,83,0.35); background: rgba(180,83,83,0.1); }
+    .pill.info { color: var(--blue); border-color: rgba(47,93,138,0.35); background: var(--blue-soft); }
+
+    .decision-box { padding: 13px 15px; border-radius: 11px; background: var(--surface-soft); border: 1px solid var(--border); margin-bottom: 10px; }
+    .decision-box h3 { margin: 0 0 4px; font-size: 0.9rem; }
+    .decision-box p { margin: 0; font-size: 0.83rem; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:last-child td { border-bottom: none; }
+    code { background: var(--surface-soft); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 0.82em; }
+
+    .mobile-toggle { display: none; }
+    @media (max-width: 820px) {
+      .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); }
+      .sidebar.open-mobile { transform: translateX(0); }
+      .mobile-toggle { display: inline-flex; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">RP</div>
+        <div class="brand-name">Recruitment Portal</div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">What you need to do</div>
+        <button class="nav-item active" data-view="overview" onclick="showView('overview')">
+          <span class="nav-num">&#8962;</span><span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="api" onclick="showView('api')">
+          <span class="nav-num">1</span><span>Build application API</span>
+        </button>
+        <button class="nav-item" data-view="assumptions" onclick="showView('assumptions')">
+          <span class="nav-num">2</span><span>Assumptions &amp; decisions</span>
+        </button>
+        <button class="nav-item" data-view="inputs" onclick="showView('inputs')">
+          <span class="nav-num">3</span><span>Supplied inputs</span>
+        </button>
+        <button class="nav-item" data-view="results" onclick="showView('results')">
+          <span class="nav-num">4</span><span>Demonstrate the result</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="top-btn mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open-mobile')">&#9776;</button>
+          <h1 class="topbar-title">Recruitment Portal</h1>
+        </div>
+        <button class="top-btn" id="themeBtn" onclick="toggleTheme()">Dark Mode</button>
+      </header>
+
+      <main class="content">
+        <!-- OVERVIEW: EXACT SCREENSHOT CONTENT -->
+        <section id="view-overview" class="view-panel active">
+          <div class="card">
+            <h2 class="card-title" style="font-size:1.3rem;">What you need to do</h2>
+            <div class="project-sub">Project: Recruitment portal (simulated)</div>
+            <ul class="todo-list">
+              <li class="todo-item" onclick="showView('api')">
+                <span><span class="dot"></span>Build application API.</span>
+                <span class="pill ok">Open</span>
+              </li>
+              <li class="todo-item" onclick="showView('assumptions')">
+                <span><span class="dot"></span>Record your assumptions and decisions.</span>
+                <span class="pill ok">Open</span>
+              </li>
+              <li class="todo-item" onclick="showView('inputs')">
+                <span><span class="dot"></span>Use only supplied or licensed inputs.</span>
+                <span class="pill ok">Open</span>
+              </li>
+              <li class="todo-item" onclick="showView('results')">
+                <span><span class="dot"></span>Demonstrate the result.</span>
+                <span class="pill ok">Open</span>
+              </li>
+            </ul>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;" />
+
+            <h3 style="margin:0 0 12px; font-size:1rem;">Expected deliverables</h3>
+            <ul class="deliv-list">
+              <li class="deliv-item"><span>Task-specific working output</span><span class="pill info">output/working-output.json</span></li>
+              <li class="deliv-item"><span>Evidence of validation</span><span class="pill ok">5 / 5 PASS</span></li>
+              <li class="deliv-item"><span>Short explanation of decisions and limitations</span><span class="pill info">README.md</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 1. BUILD APPLICATION API (Live create / list / status) -->
+        <section id="view-api" class="view-panel">
+          <div class="grid-2">
+            <!-- CREATE -->
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">Create Application</h2>
+                <span class="pill info">POST /api/applications</span>
+              </div>
+              <div class="form-grid">
+                <div><label>application_id</label><input id="c_id" value="SYNTH-0010" /></div>
+                <div>
+                  <label>role</label>
+                  <select id="c_role"><option>requester</option><option>agent</option><option>owner</option></select>
+                </div>
+                <div>
+                  <label>status</label>
+                  <select id="c_status"><option>pending</option><option>open</option><option>closed</option></select>
+                </div>
+                <div><label>submitted_date</label><input id="c_date" value="2026-12-29T00:00:00Z" /></div>
+                <div>
+                  <label>reviewer_role</label>
+                  <select id="c_reviewer"><option>recruiter</option><option>viewer</option></select>
+                </div>
+              </div>
+              <button class="btn-primary" onclick="createApp()">Send POST</button>
+              <pre id="createResp">Response will appear here...</pre>
+            </div>
+
+            <!-- STATUS UPDATE -->
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">Update Status</h2>
+                <span class="pill info">PATCH /api/applications/{id}/status</span>
+              </div>
+              <div class="form-grid">
+                <div><label>application_id</label><select id="s_id"></select></div>
+                <div>
+                  <label>new status</label>
+                  <select id="s_status"><option>open</option><option>pending</option><option>closed</option></select>
+                </div>
+                <div>
+                  <label>actor_role</label>
+                  <select id="s_actor"><option>recruiter</option><option>owner</option><option>requester</option><option>agent</option><option>viewer</option></select>
+                </div>
+                <div><label>reason</label><input id="s_reason" placeholder="Required for hold/reopen" /></div>
+              </div>
+              <button class="btn-primary" onclick="updateStatus()">Send PATCH</button>
+              <pre id="statusResp">Response will appear here...</pre>
+            </div>
+          </div>
+
+          <!-- LIST -->
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">List Applications (<span id="listCount">0</span>)</h2>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <select id="f_status" style="width:130px;" onchange="loadApps()">
+                  <option value="">All statuses</option>
+                  <option value="pending">pending</option>
+                  <option value="open">open</option>
+                  <option value="closed">closed</option>
+                </select>
+                <button class="top-btn" onclick="loadApps()">Refresh</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>application_id</th><th>role</th><th>status</th><th>submitted_date</th><th>reviewer_role</th><th>ISO?</th></tr></thead>
+                <tbody id="appsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ASSUMPTIONS & DECISIONS -->
+        <section id="view-assumptions" class="view-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Record your assumptions and decisions</h2>
+              <span class="pill info">work/initial-assumptions.md</span>
+            </div>
+            <div class="decision-box">
+              <h3>In-Memory Store Preserves Original CSV</h3>
+              <p><code>practice-data.csv</code> is loaded into memory on startup so <code>POST</code> and <code>PATCH</code> calls never overwrite the original supplied input file.</p>
+            </div>
+            <div class="decision-box">
+              <h3>No Silent Replacement of Missing / Non-ISO Dates</h3>
+              <p>Missing fields in <code>POST /api/applications</code> return <code>400 Bad Request</code>. Non-ISO placeholder dates (<code>Submitted Date 1</code>..<code>5</code>) from the supplied file are preserved verbatim with <code>submitted_date_is_iso: false</code>.</p>
+            </div>
+            <div class="decision-box">
+              <h3>RBAC &amp; Audit Guards on Status Endpoint</h3>
+              <p><code>viewer</code> is strictly read-only (<code>403</code>), <code>closed &rarr; pending</code> is prohibited (<code>403</code>), and <code>open &rarr; pending</code> / <code>closed &rarr; open</code> require a non-empty audit reason (<code>400</code>). Accepted changes append to <code>status_history</code>.</p>
+            </div>
+            <div class="decision-box">
+              <h3>Limitations</h3>
+              <p>Data resets when the server restarts (no external database), and the API runs on Windows PowerShell 5.1+ without external dependencies.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SUPPLIED INPUTS -->
+        <section id="view-inputs" class="view-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Use only supplied or licensed inputs</h2>
+              <span class="pill ok">Synthetic Only &middot; 0 PII</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Input File</th><th>Source</th><th>Scope</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td><code>data/original/practice-data.csv</code></td><td>Supplied</td><td>24 applications, 5 fields</td><td><span class="pill ok">Unmodified</span></td></tr>
+                  <tr><td><code>data/original/data-dictionary.csv</code></td><td>Supplied</td><td>5 field definitions &amp; units</td><td><span class="pill ok">Unmodified</span></td></tr>
+                  <tr><td><code>data/original/mock-input.json</code></td><td>Supplied</td><td>24 records (JSON)</td><td><span class="pill ok">Unmodified</span></td></tr>
+                  <tr><td><code>data/original/validation-template.csv</code></td><td>Supplied</td><td>Test template (T01&ndash;T03)</td><td><span class="pill ok">Unmodified</span></td></tr>
+                  <tr><td><code>data/synthetic/synthetic-api-cases.json</code></td><td>Labeled Synthetic</td><td>API create &amp; status test payloads</td><td><span class="pill info">[SYNTHETIC]</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. DEMONSTRATE THE RESULT -->
+        <section id="view-results" class="view-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Demonstrate the result</h2>
+              <span class="pill ok" id="passPill">5 / 5 PASS</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Test ID</th><th>Test Case</th><th>Expected</th><th>Observed</th><th>Result</th></tr></thead>
+                <tbody id="valBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const dark = document.body.classList.toggle("dark");
+      localStorage.setItem("rp-api-theme", dark ? "dark" : "light");
+      document.getElementById("themeBtn").textContent = dark ? "Light Mode" : "Dark Mode";
+    }
+    function applyTheme() {
+      const dark = localStorage.getItem("rp-api-theme") === "dark";
+      document.body.classList.toggle("dark", dark);
+      document.getElementById("themeBtn").textContent = dark ? "Light Mode" : "Dark Mode";
+    }
+    function showView(name) {
+      document.querySelectorAll(".view-panel").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      document.getElementById("sidebar").classList.remove("open-mobile");
+    }
+
+    async function loadApps() {
+      const st = document.getElementById("f_status").value;
+      const url = st ? `/api/applications?status=${encodeURIComponent(st)}` : "/api/applications";
+      const res = await fetch(url);
+      const json = await res.json();
+      const rows = json.data || [];
+      document.getElementById("listCount").textContent = json.count ?? rows.length;
+      document.getElementById("appsBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><code>${r.application_id}</code></td>
+          <td>${r.role}</td>
+          <td><span class="pill ${r.status === "open" ? "ok" : r.status === "pending" ? "warn" : "info"}">${r.status}</span></td>
+          <td>${r.submitted_date}</td>
+          <td>${r.reviewer_role}</td>
+          <td>${r.submitted_date_is_iso ? '<span class="pill ok">ISO</span>' : '<span class="pill warn">Placeholder</span>'}</td>
+        </tr>
+      `).join("");
+
+      const allRes = await fetch("/api/applications");
+      const allJson = await allRes.json();
+      document.getElementById("s_id").innerHTML = (allJson.data || []).map(r =>
+        `<option value="${r.application_id}">${r.application_id} (${r.status})</option>`
+      ).join("");
+    }
+
+    async function createApp() {
+      const payload = {
+        application_id: document.getElementById("c_id").value.trim(),
+        role: document.getElementById("c_role").value,
+        status: document.getElementById("c_status").value,
+        submitted_date: document.getElementById("c_date").value.trim(),
+        reviewer_role: document.getElementById("c_reviewer").value
+      };
+      const res = await fetch("/api/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById("createResp").textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+      if (res.ok) await loadApps();
+    }
+
+    async function updateStatus() {
+      const id = document.getElementById("s_id").value;
+      const payload = {
+        status: document.getElementById("s_status").value,
+        actor_role: document.getElementById("s_actor").value,
+        reason: document.getElementById("s_reason").value.trim()
+      };
+      const res = await fetch(`/api/applications/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById("statusResp").textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+      if (res.ok) await loadApps();
+    }
+
+    async function loadValidation() {
+      const res = await fetch("/api/validation");
+      const rows = await res.json();
+      const passed = rows.filter(r => r.pass_fail === "PASS").length;
+      document.getElementById("passPill").textContent = `${passed} / ${rows.length} PASS`;
+      document.getElementById("valBody").innerHTML = rows.map(v => `
+        <tr>
+          <td><code>${v.test_id}</code></td>
+          <td>${v.test_case}</td>
+          <td>${v.expected}</td>
+          <td>${v.observed}</td>
+          <td><span class="pill ${v.pass_fail === "PASS" ? "ok" : "bad"}">${v.pass_fail}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    applyTheme();
+    loadApps();
+    loadValidation();
+  </script>
+</body>
+</html>
